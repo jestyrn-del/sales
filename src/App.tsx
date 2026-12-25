@@ -1,7 +1,7 @@
 import { lazy, Suspense, useLayoutEffect, useRef } from 'react'
 import { Header, Home, Footer } from './Shop'
 import { Empty, Notice } from './ui'
-import { Saved, Catalog, ProductPage } from './Catalog'
+import { Saved, Catalog, ProductPage } from './CatalogPages.tsx'
 import { Basket, OrderPage } from './Checkout'
 import { Account, Business, Help } from './Account'
 import { getProduct } from './commerce'
