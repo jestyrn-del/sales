@@ -1,122 +1,85 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
+import { lazy, Suspense, useLayoutEffect, useRef } from 'react'
+import { Header, Home, Footer } from './Shop'
+import { Empty, Notice } from './ui'
+import { Saved, Catalog, ProductPage } from './Catalog'
+import { Basket, OrderPage } from './Checkout'
+import { Account, Business, Help } from './Account'
+import { getProduct } from './commerce'
+import { useRoute, useStore } from './store'
 import './App.css'
+import './pages.css'
+const Operations = lazy(() => import('./Operations'))
 
-function App() {
-  const [count, setCount] = useState(0)
-
+function Page({ path, search }: { path: string; search: string }) {
+  const db = useStore()
+  const [, name, part = ''] = path.split('/')
+  switch (name) {
+    case '':
+      return <Home />
+    case 'catalog':
+      return <Catalog params={new URLSearchParams(search)} />
+    case 'favorites':
+    case 'compare':
+      return <Saved compare={name === 'compare'} />
+    case 'item': {
+      const product = getProduct(db, part)
+      if (product?.published) return <ProductPage p={product} />
+      break
+    }
+    case 'cart':
+    case 'checkout':
+      return <Basket confirm={name === 'checkout'} />
+    case 'order': {
+      const order = db.orders.find((o) => o.id === part)
+      if (order) return <OrderPage order={order} />
+      break
+    }
+    case 'business':
+      return <Business />
+    case 'account':
+      return <Account tab={part} />
+    case 'help':
+    case 'pickup':
+      return <Help pickup={name === 'pickup'} />
+    case 'ops':
+      return <Operations tab={part || 'orders'} />
+  }
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+    <div className="shelf">
+      <Empty title="Страница не найдена" hint="Проверьте ссылку или вернитесь к товарам." />
+    </div>
   )
 }
 
-export default App
+const positions = new Map<string, number>()
+export default function App() {
+  const route = useRoute(),
+    [path, search] = route.split('?')
+  const previous = useRef(path)
+  useLayoutEffect(() => {
+    document.title = (document.querySelector('main h1')?.textContent || 'Магазин техники') + ' · Технова'
+    const returning = previous.current.startsWith('/item/') && (path === '/catalog' || path === '/')
+    if (previous.current !== path && (!path.startsWith('/ops/') || !previous.current.startsWith('/ops')))
+      window.scrollTo(0, returning ? (positions.get(route) ?? 0) : 0)
+    previous.current = path
+  }, [path, route])
+  useLayoutEffect(() => {
+    const remember = () => {
+      if (path === '/catalog' || path === '/') positions.set(route, scrollY)
+    }
+    window.addEventListener('scroll', remember)
+    return () => window.removeEventListener('scroll', remember)
+  }, [path, route])
+  return (
+    <>
+      <Header key={path} />
+      <main className="wrap">
+        <Suspense fallback={<p role="status">Загружаем раздел…</p>}>
+          <Page key={path.startsWith('/ops') ? 'ops' : path} path={path} search={search} />
+        </Suspense>
+      </main>
+      <Footer />
+      <Notice />
+    </>
+  )
+}
