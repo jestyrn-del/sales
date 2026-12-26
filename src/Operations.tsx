@@ -1,3 +1,4 @@
+import { kind } from './facets'
 import { Production } from './Production'
 import { useState } from 'react'
 import { Plus, Search } from 'lucide-react'
@@ -217,6 +218,7 @@ function Editor({ p, done }: { p?: Product; done: () => void }) {
               photo,
               price: Math.round(+v('price') * 100),
               categories,
+              group: v('group'),
               description: v('description'),
               specs,
               published: f.has('published'),
@@ -266,6 +268,10 @@ function Editor({ p, done }: { p?: Product; done: () => void }) {
       <label>
         Категории через запятую
         <input name="categories" required defaultValue={p?.categories.join(', ')} list="categories" />
+      </label>
+      <label>
+        Подкатегория
+        <input name="group" defaultValue={p ? kind(p) : ''} />
       </label>
       <datalist id="categories">
         {sections.map(([c]) => (

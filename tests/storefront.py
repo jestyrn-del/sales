@@ -132,6 +132,23 @@ def build_robot():
     assert row.locator("td").all_text_contents()[1:4] == ["4", "0", "4"]
 
 
+def tiles():
+    visit("/")
+    page.locator(".choices a").filter(has_text="3D-печать").click()
+    page.locator(".choices a").filter(has_text="Пластик для печати").click()
+    page.locator(".choices a").filter(has_text="Чёрный").click()
+    page.locator("main h3.muted").filter(has_text="1").first.wait_for(timeout=3000)
+    assert page.locator(".product").count() == 1
+    page.reload()
+    page.locator(".productname").filter(has_text="чёрный").first.wait_for()
+    check_width()
+    page.locator(".catbutton:visible, .mobileTree:visible").click()
+    page.locator(".directory nav button").filter(has_text="Станки ЧПУ").click()
+    page.locator(".directory section .textlink").filter(has_text="Фрезерные").click()
+    text("2418 Basic")
+    assert page.locator(".product").count() == 2
+
+
 def explore():
     visit("/")
     click("Следующий баннер")
@@ -175,7 +192,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory="dist")) as 
             page = browser.new_page(viewport={"width": width, "height": 900})
             page.on("pageerror", lambda e: errors.append(str(e)))
             page.set_default_timeout(4000)
-            for run in (purchase, complex_order, staff, b2b, build_robot, explore):
+            for run in (purchase, complex_order, staff, b2b, build_robot, tiles, explore):
                 print(width, run.__name__, flush=True)
                 run()
                 check_width()

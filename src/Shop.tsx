@@ -18,7 +18,9 @@ import {
   PackageCheck,
   CalendarDays,
 } from 'lucide-react'
-import { sections, search } from './catalog'
+import { Directory, Tiles } from './Navigation'
+import { options } from './facets'
+import { search } from './catalog'
 import { available, money } from './commerce'
 import { catalog, go, linkTo, useRoute, useStore } from './store'
 import { Cards, DepotSelect, Logo, Modal, Photo } from './ui'
@@ -123,13 +125,6 @@ export function Header() {
     route = useRoute()
   const [menu, setMenu] = useState('')
   const close = () => setMenu('')
-  const categories = [
-    ...new Set([
-      ...sections.map((x) => x[0]),
-      ...db.products.filter((p) => p.published).flatMap((p) => p.categories),
-    ]),
-  ]
-
   const actions = [
     { path: '/', Icon: House, label: 'Главная', n: 0 },
     { path: '/catalog', Icon: Boxes, label: 'Каталог', n: 0 },
@@ -162,6 +157,13 @@ export function Header() {
           <Menu />
           Каталог
         </button>
+        <button
+          className="mobileTree icon"
+          aria-label="Все категории"
+          onClick={() => setMenu('Каталог товаров')}
+        >
+          <Menu />
+        </button>
         <Finder key={route} />
         <a className="mobileCompare" href="#/compare" aria-label="Сравнение">
           <ChartNoAxesColumn />
@@ -186,22 +188,7 @@ export function Header() {
       </div>
       {menu && (
         <Modal title={menu} close={close}>
-          {menu === 'Каталог товаров' ? (
-            <div className="menu" onClick={close}>
-              <a href="#/catalog">
-                Все товары
-                <ArrowRight />
-              </a>
-              {categories.map((c) => (
-                <a key={c} href={'#' + catalog(c)}>
-                  {c}
-                  <ChevronRight />
-                </a>
-              ))}
-            </div>
-          ) : (
-            <DepotSelect done={close} />
-          )}
+          {menu === 'Каталог товаров' ? <Directory close={close} /> : <DepotSelect done={close} />}
         </Modal>
       )}
     </header>
@@ -293,15 +280,14 @@ export function Home() {
   const active = rows[group].length ? group : 0
   return (
     <div className="home">
+      <Tiles
+        values={options(
+          db.products.filter((p) => p.published),
+          'cat',
+        ).slice(0, 8)}
+        href={(v) => '#' + catalog(v)}
+      />
       <Banner />
-      <nav className="tiles" aria-label="Категории">
-        {sections.map(([name, photo]) => (
-          <a href={'#' + catalog(name)} key={name}>
-            <img src={'./media/' + photo + '.webp'} alt="" />
-            {name}
-          </a>
-        ))}
-      </nav>
       <section className="shelf">
         <div className="spread">
           <h2>Популярные товары</h2>

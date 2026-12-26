@@ -1,7 +1,9 @@
 import { toggle, useQty } from './controls'
 import { useEffect, useState } from 'react'
 import { Grid2X2, List, SlidersHorizontal, Star, Maximize2, Check, Trash2 } from 'lucide-react'
-import { search, type Product } from './catalog'
+import { Tiles } from './Navigation'
+import { facets, changed } from './facets'
+import { type Product } from './catalog'
 import { available, getProduct, money, quantity, sum } from './commerce'
 import { useStore, linkTo, catalog, update, go } from './store'
 import { Actions, Cards, Photo, Crumbs, Empty, Modal, Quantity, Buy, Stock } from './ui'
@@ -9,39 +11,18 @@ import { Actions, Cards, Photo, Crumbs, Empty, Modal, Quantity, Buy, Stock } fro
 export function Catalog({ params }: { params: URLSearchParams }) {
   const db = useStore()
   const [filters, show] = useState(false)
-  const all = db.products.filter((p) => p.published)
-  const categories = [...new Set(all.flatMap((p) => p.categories))]
+  const { filtered, quick, types, fields, categories } = facets(db, params)
   const val = (k: string) => params.get(k) || ''
   const cat = val('cat'),
-    q = val('q'),
-    brand = val('brand')
+    q = val('q')
   function change(k: string, v: string, replace = false) {
-    const next = new URLSearchParams(params)
-    if (k !== 'page') next.delete('page')
-    if (k === 'cat')
-      for (const s of Array.from(next.keys())) if (s.startsWith('attr') || s === 'brand') next.delete(s)
-    if (v) next.set(k, v)
-    else next.delete(k)
+    const next = changed(params, k, v)
     const url = '/catalog?' + next
     if (replace) {
       history.replaceState(null, '', '#' + url)
       window.dispatchEvent(new Event('hashchange'))
     } else go(url)
   }
-  const results = search(all, q).filter((p) => !cat || p.categories.includes(cat))
-  const attrs = cat
-    ? [...new Set(results.flatMap((p) => Object.keys(p.specs)))]
-        .filter((s) => new Set(results.map((p) => p.specs[s])).size > 1)
-        .slice(0, 4)
-    : []
-  const filtered = results.filter(
-    (p) =>
-      (!brand || p.brand === brand) &&
-      (!val('stock') || available(db, p) > 0) &&
-      (!val('min') || p.price >= Number(val('min')) * 100) &&
-      (!val('max') || p.price <= Number(val('max')) * 100) &&
-      attrs.every((key) => !val('attr' + key) || p.specs[key] === val('attr' + key)),
-  )
   const sort = val('sort')
   if (sort)
     filtered.sort((a, b) =>
@@ -68,7 +49,17 @@ export function Catalog({ params }: { params: URLSearchParams }) {
   }
   const panel = (
     <div className="stack filters">
-      {choices('cat', 'Категория', categories)}
+      {choices(
+        'cat',
+        'Категория',
+        categories.map((c) => c.value),
+      )}
+      {cat &&
+        choices(
+          'type',
+          'Подкатегория',
+          types.map((c) => c.value),
+        )}
       <label>
         Склад
         <select
@@ -109,20 +100,17 @@ export function Catalog({ params }: { params: URLSearchParams }) {
           />
         ))}
       </div>
-      {choices(
-        'brand',
-        'Производитель',
-        results.map((p) => p.brand),
-      )}
-      {attrs.map((k) => (
-        <div key={k}>
-          {choices(
-            'attr' + k,
-            k,
-            results.map((p) => p.specs[k]),
-          )}
-        </div>
-      ))}
+      {fields
+        .filter((f) => cat || f.key === 'brand')
+        .map((f) => (
+          <div key={f.key}>
+            {choices(
+              f.key,
+              f.label,
+              f.values.map((v) => v.value),
+            )}
+          </div>
+        ))}
       <button className="soft" onClick={reset}>
         Сбросить фильтры
       </button>
@@ -138,6 +126,12 @@ export function Catalog({ params }: { params: URLSearchParams }) {
         <h1>{q ? 'Поиск «' + q + '»' : cat || 'Каталог товаров'}</h1>
         <h3 className="muted">{filtered.length}</h3>
       </div>
+      {quick && quick.values.length > 0 && (
+        <section className="refine">
+          <h3>{quick.label}</h3>
+          <Tiles values={quick.values} href={(v) => '#/catalog?' + changed(params, quick.key, v, true)} />
+        </section>
+      )}
       <div className="listing">
         <aside>{panel}</aside>
         <section className="stack">
@@ -170,7 +164,12 @@ export function Catalog({ params }: { params: URLSearchParams }) {
             {[...params].map(([k, v]) =>
               v && !['sort', 'view', 'page', 'q'].includes(k) ? (
                 <button key={k} className="chip" onClick={() => change(k, '')}>
-                  {k === 'stock' ? 'В наличии' : (k === 'min' ? 'От ' : k === 'max' ? 'До ' : '') + v} ×
+                  {k.startsWith('attr')
+                    ? k.slice(4) + ' · ' + v
+                    : k === 'stock'
+                      ? 'В наличии'
+                      : (k === 'min' ? 'От ' : k === 'max' ? 'До ' : '') + v}{' '}
+                  ×
                 </button>
               ) : null,
             )}

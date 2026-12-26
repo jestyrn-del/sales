@@ -1,0 +1,175 @@
+.choices {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.home > .choices {
+  margin-bottom: 20px;
+}
+.choices a {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 14px;
+  background: #f4f5f7;
+  min-height: 110px;
+  padding: 16px 42% 16px 16px;
+  font-weight: 600;
+  line-height: 1.2;
+  font-size: 16px;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.choices small {
+  margin-top: 8px;
+  font-size: 14px;
+}
+.choices img {
+  position: absolute;
+  right: -3%;
+  bottom: -12%;
+  height: 100%;
+  width: 46%;
+  object-fit: contain;
+  object-position: bottom right;
+  mix-blend-mode: multiply;
+  transition: transform 0.2s;
+  z-index: -1;
+}
+.choices a:hover {
+  background: #ffefd0;
+  color: var(--ink);
+}
+.choices a:hover img {
+  transform: translate(-3px, -4px) scale(1.05);
+}
+.refine {
+  margin-top: 22px;
+}
+.refine h3 {
+  margin-bottom: 12px;
+  font-size: 17px;
+}
+dialog:has(.directory) {
+  width: min(1140px, 96vw);
+  margin: 7vh auto auto;
+}
+.directory {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  gap: 32px;
+}
+.directory nav,
+.directory section > div > div {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+.directory nav > * {
+  padding: 7px 12px;
+  border-radius: 8px;
+  justify-content: flex-start;
+  text-align: left;
+  font-weight: 520;
+}
+.directory nav button:is(:hover, [aria-pressed='true']) {
+  background: var(--pale);
+}
+.directory nav img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+.directory nav svg {
+  margin-left: auto;
+}
+.directory section > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(205px, 100%), 1fr));
+  gap: 28px 20px;
+  margin-top: 24px;
+}
+.directory section a {
+  overflow-wrap: anywhere;
+}
+.directory section a:not(.textlink, h2 a) {
+  font-size: 14px;
+  padding-block: 4px;
+  color: var(--muted);
+}
+.directory section a:hover {
+  text-decoration: underline;
+}
+.directory h2 svg {
+  vertical-align: middle;
+}
+@media (max-width: 1050px) {
+  .choices a {
+    font-size: 14px;
+    min-height: 96px;
+    padding: 12px 30% 12px 12px;
+  }
+  .choices img {
+    height: 74%;
+  }
+}
+@media (max-width: 760px) {
+  .choices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .choices a {
+    font-size: 13px;
+    min-height: 78px;
+    padding: 10px 24% 10px 10px;
+    border-radius: 10px;
+  }
+  .choices small {
+    font-size: 12px;
+  }
+  .choices img {
+    height: 71%;
+    bottom: -8%;
+    width: 42%;
+  }
+  .directory {
+    display: block;
+  }
+  .directory nav {
+    flex-direction: row;
+    overflow: auto;
+    margin-bottom: 18px;
+  }
+  .directory nav > * {
+    white-space: nowrap;
+    flex: none;
+    border: 1px solid var(--line);
+  }
+  .directory nav button[aria-pressed='true'] {
+    background: #ffefd0;
+    border-color: var(--accent);
+  }
+  .directory nav svg {
+    display: none;
+  }
+  .directory section > div {
+    margin-top: 14px;
+  }
+  .directory section a:not(.textlink, h2 a) {
+    padding-block: 8px;
+  }
+  .home > .choices {
+    margin-bottom: 14px;
+  }
+}
+.mobileTree {
+  display: none;
+}
+@media (max-width: 760px) {
+  .mobileTree {
+    display: inline-flex;
+    order: -1;
+  }
+}

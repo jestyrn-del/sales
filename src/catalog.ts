@@ -1,4 +1,5 @@
 export type Product = {
+  group?: string
   volume: number
   sku: string
   name: string
